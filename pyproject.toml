@@ -1,8 +1,20 @@
 [build-system]
-requires = ["setuptools>=45", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
-
 [project]
 name = "braillepy"
-version = "202407-1"
-description = "A Python package for Braille-related functionality"
+dynamic = ["version"]
+description = "Native Python Unicode Braille character conversion"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{name = "Roshan Khilnani"}]
+dependencies = []
+[project.urls]
+Repository = "https://github.com/rpkhilnani/braillepy"
+[project.optional-dependencies]
+dev = ["pytest", "build", "twine"]
+[tool.setuptools.dynamic]
+version = {attr = "braillepy.__version__"}
+[tool.setuptools.packages.find]
+include = ["braillepy*"]
