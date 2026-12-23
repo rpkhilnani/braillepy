@@ -1,0 +1,58 @@
+name: Publish to TestPyPI
+on:
+  push:
+    branches: ['release/2026.12.1']
+    paths: ['.github/workflows/test-publish.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: testpypi-2026.12.1
+  cancel-in-progress: false
+jobs:
+  build-and-test:
+    if: github.ref == 'refs/heads/release/2026.12.1'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ".[dev]"
+      - run: python -m pytest
+      - run: python -m build
+      - run: python -m twine check dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-package
+          path: dist/
+  publish:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/braillepy/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-package
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+  verify-install:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install from TestPyPI and verify
+        run: |
+          for attempt in 1 2 3 4 5; do
+            python -m pip install --index-url https://test.pypi.org/simple/ --no-deps --no-cache-dir braillepy==2026.12.1 && break
+            sleep 15
+          done
+          python -c "import braillepy; assert braillepy.__version__ == '2026.12.1'; assert braillepy.char_to_braille('abc') == '\u2801\u2803\u2809'"
